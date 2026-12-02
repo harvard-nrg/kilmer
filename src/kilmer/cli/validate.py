@@ -85,7 +85,6 @@ def compare_html_files(left_dir, right_dir, wrapper=None):
         pbar = tqdm(list(files))
         errors = 0
         for left_file in pbar:
-            pbar.set_description(f'{errors} errors')
             right_file = Path(right_dir, left_file)
             left_file = left_file.absolute()
             right_file = right_file.absolute()
@@ -94,6 +93,7 @@ def compare_html_files(left_dir, right_dir, wrapper=None):
             if mtime:
                 errors += 1
                 diffs[mtime] = str(left_file), str(right_file)
+            pbar.set_description(f'{errors} errors')
     return dict(diffs)
 
 def compare_pdf_files(left_dir, right_dir, wrapper=None):
@@ -103,15 +103,16 @@ def compare_pdf_files(left_dir, right_dir, wrapper=None):
         pbar = tqdm(list(files))
         errors = 0
         for left_file in pbar:
-            pbar.set_description(f'{errors} errors')
             right_file = Path(right_dir, left_file)
             left_file = left_file.absolute()
             right_file = right_file.absolute()
             logger.debug(f'comparing {left_file} to {right_file}')
-            mtime = pdf.cmp(left_file, right_file, wrapper=wrapper)
-            if mtime:
+            diff = pdf.cmp(left_file, right_file, wrapper=wrapper)
+            if diff:
                 errors += 1
+                mtime = left_file.stat(follow_symlinks=False).st_mtime
                 diffs[mtime] = str(left_file), str(right_file)
+            pbar.set_description(f'{errors} errors')
     return dict(diffs)
 
 def compare_nifti_files(left_dir, right_dir, patterns):
@@ -123,7 +124,6 @@ def compare_nifti_files(left_dir, right_dir, patterns):
         excluded = 0
         errors = 0
         for left_file in pbar:
-            pbar.set_description(f'{errors} errors, {excluded} excluded')
             # exclude any files matching provided patterns
             if exclude(left_file.absolute(), patterns):
                 excluded += 1
@@ -139,6 +139,7 @@ def compare_nifti_files(left_dir, right_dir, patterns):
             if mtime:
                 errors += 1
                 diffs[mtime] = str(left_file), str(right_file)
+            pbar.set_description(f'{errors} errors, {excluded} excluded')
     return dict(diffs)
 
 def compare_two_niftis(left, right):
